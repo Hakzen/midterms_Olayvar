@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Delete Student</title>
+</head>
+{% load static %}
+<link rel="stylesheet" href="{% static 'style.css' %}">
+
+<body>
+    <div class="container">
+        <h1>Delete Student</h1>
+        <p>Are you sure you want to delete {{ student.s_name }} (ID: {{ student.s_id }})?</p>
+        <form method="post">
+            {% csrf_token %}
+            <button type="submit" id="del">Yes, Delete</button>
+            <a href="{% url 'home' %}"><button type="button" id="up">Cancel</button></a>
+        </form>
+    </div>
+</body>
+
+</html>

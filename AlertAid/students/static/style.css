@@ -1,0 +1,144 @@
+/* ====== GLOBAL RESET ====== */
+* {
+    box-sizing: border-box;
+    font-family: "Times New Roman", "Gothic", serif;
+    color: #e0e0e0;
+}
+
+body {
+    background: #000000;
+    margin: 0;
+    padding: 0;
+}
+
+/* ====== CONTAINERS ====== */
+.container1,
+.container2,
+.container {
+    max-width: 1100px;
+    margin: 80px auto 60px;
+    padding: 40px 60px 60px;
+    background: #1a1a1a;
+    border-radius: 14px;
+    box-shadow: 0 10px 30px rgba(128, 0, 128, 0.3);
+    border: 2px solid #4a4a4a;
+}
+
+/* ====== HEADINGS ====== */
+h1 {
+    color: #8b0000; /* dark red */
+    margin-bottom: 24px;
+    font-weight: 600;
+    text-shadow: 0 0 10px #8b0000;
+}
+
+/* ====== INPUTS ====== */
+.container1 input,
+.container2 input {
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: 1px solid #4a4a4a;
+    background: #2a2a2a;
+    color: #e0e0e0;
+    outline: none;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.container1 input:focus,
+.container2 input:focus {
+    border-color: #800080; /* purple */
+    box-shadow: 0 0 0 3px rgba(128, 0, 128, 0.5);
+}
+
+/* ====== TABLE ====== */
+#customers {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 20px;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid #4a4a4a;
+}
+
+#customers th {
+    background: linear-gradient(135deg, #4a4a4a, #2a2a2a);
+    color: #e0e0e0;
+    padding: 14px;
+    text-align: left;
+    font-weight: 600;
+    border-bottom: 1px solid #4a4a4a;
+}
+
+#customers td {
+    padding: 12px;
+    border-bottom: 1px solid #4a4a4a;
+    color: #e0e0e0;
+}
+
+#customers tr:nth-child(even) {
+    background-color: #2a2a2a;
+}
+
+#customers tr:nth-child(odd) {
+    background-color: #1a1a1a;
+}
+
+#customers tr:hover {
+    background-color: #333333;
+}
+
+/* ====== CENTERED COLUMN ====== */
+#customers #mid {
+    text-align: center;
+}
+
+/* ====== BUTTONS (GENERAL) ====== */
+#customers button,
+.container1 button,
+.container2 button,
+.container button {
+    width: 100%;
+    padding: 8px 12px;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    cursor: pointer;
+    transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s;
+    color: #e0e0e0;
+}
+
+#customers button:hover,
+.container1 button:hover,
+.container2 button:hover,
+.container button:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 12px rgba(128, 0, 128, 0.5);
+    opacity: 0.95;
+}
+
+/* ====== ACTION BUTTONS ====== */
+#customers #up {
+    background-color: #4a4a4a; /* dark gray */
+    color: #e0e0e0;
+}
+
+#customers #del {
+    background-color: #8b0000; /* dark red */
+    color: #e0e0e0;
+}
+
+/* ====== ADD / NEW BUTTONS ====== */
+.container1 #new,
+.container2 #new1,
+.container #new3 {
+    background-color: #800080; /* purple */
+    color: #e0e0e0;
+    border-radius: 10px;
+    padding: 10px 16px;
+    font-weight: 500;
+    border: 1px solid #4a4a4a;
+}
+
+.container #new3 {
+    background-color: #8b0000; /* dark red */
+}

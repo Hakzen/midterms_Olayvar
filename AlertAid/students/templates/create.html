@@ -1,0 +1,20 @@
+{% csrf_token %}
+            <label for="">ID</label><br><br>
+            <input type="text" name="first"><br><br>
+            <label for="">Full Name</label><br><br>
+            <input type="text" name="last"><br><br>
+            <label for="">Department</label><br><br>
+            <input type="text" name="country"><br><br>
+            <button type="submit" id="new">Submit</button>
+        </form>
+=======
+        <form action="{% if student %}{% url 'update_student' student.id %}{% else %}{% url 'create_student' %}{% endif %}" method="post">
+            {% csrf_token %}
+            <label for="">ID</label><br><br>
+            <input type="text" name="first" value="{% if student %}{{ student.s_id }}{% endif %}"><br><br>
+            <label for="">Full Name</label><br><br>
+            <input type="text" name="last" value="{% if student %}{{ student.s_name }}{% endif %}"><br><br>
+            <label for="">Department</label><br><br>
+            <input type="text" name="country" value="{% if student %}{{ student.s_dept }}{% endif %}"><br><br>
+            <button type="submit" id="new">{% if student %}Update{% else %}Submit{% endif %}</button>
+        </form>
