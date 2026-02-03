@@ -1,0 +1,195 @@
+{% extends 'base.html' %}
+{% block page_title %}Run Analysis{% endblock %}
+
+{% block content %}
+<div class="mb-6">
+    <h2 class="text-2xl font-bold mb-2">Run Analysis & Comparison</h2>
+    <p class="text-gray-400">Detailed analysis of individual runs and performance comparisons</p>
+</div>
+
+{% if error_message %}
+<div class="bg-red-900 border border-red-700 text-red-200 px-4 py-3 rounded mb-6">
+    <strong>⚠️ Analysis Error:</strong> {{ error_message }}
+</div>
+{% endif %}
+
+{% if run_summary %}
+<!-- Single Run Analysis -->
+<div class="bg-gray-800 p-6 rounded-lg mb-6">
+    <div class="flex justify-between items-center mb-4">
+        <h3 class="text-lg font-bold">📊 Run Summary: {{ run_summary.run_id }}</h3>
+        <a href="{% url 'run_analysis' %}" class="text-blue-400 hover:text-blue-300 text-sm">← Back to all runs</a>
+    </div>
+    
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+        <div class="bg-gray-700 p-4 rounded">
+            <h4 class="text-sm font-medium text-gray-400">Total Events</h4>
+            <p class="text-2xl font-bold">{{ run_summary.total_events|default:0 }}</p>
+        </div>
+        <div class="bg-gray-700 p-4 rounded">
+            <h4 class="text-sm font-medium text-gray-400">Error Rate</h4>
+            <p class="text-2xl font-bold text-red-400">{{ run_summary.error_rate|floatformat:1|default:0 }}%</p>
+        </div>
+        <div class="bg-gray-700 p-4 rounded">
+            <h4 class="text-sm font-medium text-gray-400">Duration</h4>
+            <p class="text-2xl font-bold">{{ run_summary.duration|default:"-" }}</p>
+        </div>
+        <div class="bg-gray-700 p-4 rounded">
+            <h4 class="text-sm font-medium text-gray-400">Model</h4>
+            <p class="text-lg font-bold">{{ run_summary.model_name|default:"Unknown" }}</p>
+        </div>
+    </div>
+
+    <!-- Resource Usage -->
+    {% if run_summary.resource_stats %}
+    <div class="mb-6">
+        <h4 class="font-semibold mb-3">Resource Usage</h4>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="bg-gray-700 p-4 rounded">
+                <p class="text-sm text-gray-400">CPU</p>
+                <p class="text-lg font-bold">Avg: {{ run_summary.resource_stats.avg_cpu|floatformat:1|default:0 }}%</p>
+                <p class="text-sm text-gray-400">Max: {{ run_summary.resource_stats.max_cpu|floatformat:1|default:0 }}%</p>
+            </div>
+            <div class="bg-gray-700 p-4 rounded">
+                <p class="text-sm text-gray-400">RAM</p>
+                <p class="text-lg font-bold">Avg: {{ run_summary.resource_stats.avg_ram|floatformat:1|default:0 }} GB</p>
+                <p class="text-sm text-gray-400">Max: {{ run_summary.resource_stats.max_ram|floatformat:1|default:0 }} GB</p>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Top Errors -->
+    {% if run_summary.top_errors %}
+    <div>
+        <h4 class="font-semibold mb-3">Top Error Messages</h4>
+        <div class="space-y-2">
+            {% for error in run_summary.top_errors %}
+            <div class="bg-gray-700 p-3 rounded">
+                <div class="flex justify-between items-start">
+                    <p class="font-mono text-sm">{{ error.message|truncatechars:100 }}</p>
+                    <span class="ml-2 px-2 py-1 bg-red-900 text-red-200 text-xs rounded">{{ error.count }}</span>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+{% else %}
+<!-- All Runs Overview -->
+<div class="bg-gray-800 p-6 rounded-lg mb-6">
+    <h3 class="text-lg font-bold mb-4">🏃 All Runs Overview</h3>
+    {% if runs %}
+    <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+            <thead>
+                <tr class="border-b border-gray-700">
+                    <th class="text-left py-2">Run ID</th>
+                    <th class="text-left py-2">Start Time</th>
+                    <th class="text-left py-2">Duration</th>
+                    <th class="text-left py-2">Events</th>
+                    <th class="text-left py-2">Errors</th>
+                    <th class="text-left py-2">Error Rate</th>
+                    <th class="text-left py-2">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for run in runs %}
+                <tr class="border-b border-gray-700 hover:bg-gray-700">
+                    <td class="py-2 font-mono text-xs">{{ run.run_id|default:"Unknown" }}</td>
+                    <td class="py-2">{{ run.start_time|date:"Y-m-d H:i:s"|default:"-" }}</td>
+                    <td class="py-2">
+                        {% if run.start_time and run.end_time %}
+                            {{ run.end_time|timeuntil:run.start_time }}
+                        {% else %}
+                            -
+                        {% endif %}
+                    </td>
+                    <td class="py-2">{{ run.total_events|default:0 }}</td>
+                    <td class="py-2 text-red-400">{{ run.error_count|default:0 }}</td>
+                    <td class="py-2">
+                        {% if run.total_events and run.total_events > 0 %}
+                            {% widthratio run.error_count run.total_events 100 %}%
+                        {% else %}
+                            0%
+                        {% endif %}
+                    </td>
+                    <td class="py-2">
+                        <a href="{% url 'run_analysis' %}?run_id={{ run.run_id }}" class="text-blue-400 hover:text-blue-300">Analyze</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="text-center text-gray-400 py-8">
+        <p class="text-lg">🏃 No runs found</p>
+        <p class="text-sm mt-2">Upload log files to see run analysis</p>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Model Performance Comparison -->
+{% if model_performance %}
+<div class="bg-gray-800 p-6 rounded-lg">
+    <h3 class="text-lg font-bold mb-4">📈 Model Performance Comparison</h3>
+    <div class="space-y-4">
+        {% for model in model_performance %}
+        <div class="bg-gray-700 p-4 rounded">
+            <div class="flex justify-between items-center mb-3">
+                <h4 class="font-semibold">{{ model.model_name }}</h4>
+                <span class="text-sm text-gray-400">{{ model.total_runs }} runs analyzed</span>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                    <p class="text-sm text-gray-400">Avg CPU Usage</p>
+                    <p class="text-lg font-bold">{{ model.avg_cpu|floatformat:1 }}%</p>
+                </div>
+                <div>
+                    <p class="text-sm text-gray-400">Avg Error Rate</p>
+                    <p class="text-lg font-bold text-red-400">{{ model.avg_error_rate|floatformat:1 }}%</p>
+                </div>
+                <div>
+                    <p class="text-sm text-gray-400">Total Events</p>
+                    <p class="text-lg font-bold">
+                        {% for model in model_performance %}
+                            {{ model.runs|length }}
+                        {% endfor %}
+                    </p>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+{% endif %}
+
+<!-- Performance Insights -->
+<div class="bg-gray-800 p-6 rounded-lg mt-6">
+    <h3 class="text-lg font-bold mb-4">💡 Performance Insights</h3>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="bg-gray-700 p-4 rounded">
+            <h4 class="font-semibold mb-2 text-yellow-400">Key Observations</h4>
+            <ul class="text-sm space-y-1">
+                <li>• Monitor runs with high error rates</li>
+                <li>• Compare resource usage across models</li>
+                <li>• Identify performance regressions</li>
+                <li>• Track run duration trends</li>
+            </ul>
+        </div>
+        <div class="bg-gray-700 p-4 rounded">
+            <h4 class="font-semibold mb-2 text-green-400">Optimization Tips</h4>
+            <ul class="text-sm space-y-1">
+                <li>• Focus on worst-performing runs first</li>
+                <li>• Check resource allocation patterns</li>
+                <li>• Analyze error recurrence</li>
+                <li>• Consider model configuration changes</li>
+            </ul>
+        </div>
+    </div>
+</div>
+{% endblock %}

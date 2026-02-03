@@ -1,0 +1,183 @@
+{% extends 'base.html' %}
+{% block page_title %}Alert Thresholds{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <!-- Header -->
+    <div class="mb-6">
+        <h1 class="text-3xl font-bold text-white">Alert Thresholds</h1>
+        <p class="text-gray-400 mt-2">Configure custom alert thresholds for system monitoring</p>
+    </div>
+
+    <!-- Alert Status Overview -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+        <div class="bg-gray-800 p-4 rounded-lg border border-gray-700">
+            <h3 class="text-sm font-medium text-gray-400">Active Thresholds</h3>
+            <p class="text-2xl font-bold text-blue-400 mt-1">{{ thresholds|length }}</p>
+        </div>
+        <div class="bg-gray-800 p-4 rounded-lg border border-gray-700">
+            <h3 class="text-sm font-medium text-gray-400">Unresolved Alerts</h3>
+            <p class="text-2xl font-bold text-yellow-400 mt-1">{{ recent_alerts|length }}</p>
+        </div>
+        <div class="bg-gray-800 p-4 rounded-lg border border-gray-700">
+            <h3 class="text-sm font-medium text-gray-400">System Status</h3>
+            <p class="text-2xl font-bold text-green-400 mt-1">Normal</p>
+        </div>
+    </div>
+
+    <!-- Create New Threshold -->
+    <div class="bg-gray-800 rounded-lg border border-gray-700 mb-6">
+        <div class="p-4 border-b border-gray-700">
+            <h3 class="text-lg font-bold text-white">Create New Threshold</h3>
+        </div>
+        <div class="p-4">
+            <form method="post" class="space-y-4">
+                {% csrf_token %}
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-300 mb-2">Name</label>
+                        <input type="text" name="name" required
+                               class="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                               placeholder="e.g., High CPU Alert">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-300 mb-2">Metric Type</label>
+                        <select name="threshold_type" required
+                                class="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            {% for value, label in threshold_types %}
+                            <option value="{{ value }}">{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-300 mb-2">Value</label>
+                        <input type="number" name="value" step="0.1" required
+                               class="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                               placeholder="e.g., 80">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-300 mb-2">Operator</label>
+                        <select name="operator" required
+                                class="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            {% for value, label in operators %}
+                            <option value="{{ value }}">{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-300 mb-2">Severity</label>
+                        <select name="severity" required
+                                class="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            {% for value, label in severity_levels %}
+                            <option value="{{ value }}">{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="flex items-end">
+                        <button type="submit" 
+                                class="w-full bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md font-medium transition-colors">
+                            Create Threshold
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Active Thresholds -->
+    <div class="bg-gray-800 rounded-lg border border-gray-700 mb-6">
+        <div class="p-4 border-b border-gray-700">
+            <h3 class="text-lg font-bold text-white">Active Thresholds</h3>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+                <thead class="bg-gray-700">
+                    <tr>
+                        <th class="text-left py-3 px-4 font-medium text-gray-300">Name</th>
+                        <th class="text-left py-3 px-4 font-medium text-gray-300">Metric</th>
+                        <th class="text-left py-3 px-4 font-medium text-gray-300">Condition</th>
+                        <th class="text-left py-3 px-4 font-medium text-gray-300">Severity</th>
+                        <th class="text-left py-3 px-4 font-medium text-gray-300">Created</th>
+                        <th class="text-left py-3 px-4 font-medium text-gray-300">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for threshold in thresholds %}
+                    <tr class="border-b border-gray-700 hover:bg-gray-700 transition-colors">
+                        <td class="py-3 px-4 text-white font-medium">{{ threshold.name }}</td>
+                        <td class="py-3 px-4 text-gray-300">{{ threshold.get_threshold_type_display }}</td>
+                        <td class="py-3 px-4 text-gray-300">
+                            <span class="font-mono">{{ threshold.operator }} {{ threshold.value }}</span>
+                        </td>
+                        <td class="py-3 px-4">
+                            <span class="px-2 py-1 text-xs rounded-full
+                                {% if threshold.severity == 'critical' %}bg-red-900 text-red-200
+                                {% elif threshold.severity == 'warning' %}bg-yellow-900 text-yellow-200
+                                {% else %}bg-blue-900 text-blue-200{% endif %}">
+                                {{ threshold.get_severity_display }}
+                            </span>
+                        </td>
+                        <td class="py-3 px-4 text-gray-300">{{ threshold.created_at|date:"Y-m-d H:i" }}</td>
+                        <td class="py-3 px-4">
+                            <a href="{% url 'delete_threshold' threshold.id %}" 
+                               class="text-red-400 hover:text-red-300 font-medium"
+                               onclick="return confirm('Are you sure you want to deactivate this threshold?')">
+                                Deactivate
+                            </a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" class="py-8 text-center text-gray-400">
+                            <p>No active thresholds configured.</p>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Recent Alerts -->
+    <div class="bg-gray-800 rounded-lg border border-gray-700">
+        <div class="p-4 border-b border-gray-700">
+            <h3 class="text-lg font-bold text-white">Recent Alerts</h3>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+                <thead class="bg-gray-700">
+                    <tr>
+                        <th class="text-left py-3 px-4 font-medium text-gray-300">Time</th>
+                        <th class="text-left py-3 px-4 font-medium text-gray-300">Threshold</th>
+                        <th class="text-left py-3 px-4 font-medium text-gray-300">Message</th>
+                        <th class="text-left py-3 px-4 font-medium text-gray-300">Current Value</th>
+                        <th class="text-left py-3 px-4 font-medium text-gray-300">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for alert in recent_alerts %}
+                    <tr class="border-b border-gray-700 hover:bg-gray-700 transition-colors">
+                        <td class="py-3 px-4 text-gray-300">{{ alert.triggered_at|date:"H:i:s" }}</td>
+                        <td class="py-3 px-4 text-white font-medium">{{ alert.threshold.name }}</td>
+                        <td class="py-3 px-4 text-gray-300">{{ alert.message }}</td>
+                        <td class="py-3 px-4 text-gray-300 font-mono">{{ alert.current_value|floatformat:2 }}</td>
+                        <td class="py-3 px-4">
+                            <a href="{% url 'resolve_alert' alert.id %}" 
+                               class="text-green-400 hover:text-green-300 font-medium">
+                                Resolve
+                            </a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5" class="py-8 text-center text-gray-400">
+                            <p>No recent alerts.</p>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

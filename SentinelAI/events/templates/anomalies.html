@@ -1,0 +1,151 @@
+{% extends 'base.html' %}
+{% block page_title %}Anomaly Detection{% endblock %}
+
+{% block content %}
+<div class="mb-6">
+    <h2 class="text-2xl font-bold mb-2">Anomaly Detection</h2>
+    <p class="text-gray-400">Real-time detection of unusual patterns and issues in your AI workflows</p>
+</div>
+
+{% if error_message %}
+<div class="bg-red-900 border border-red-700 text-red-200 px-4 py-3 rounded mb-6">
+    <strong>⚠️ Analytics Error:</strong> {{ error_message }}
+</div>
+{% endif %}
+
+<!-- Summary Cards -->
+<div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+    <div class="bg-gray-800 p-4 rounded-lg">
+        <h3 class="text-sm font-medium text-gray-400">Resource Spikes</h3>
+        <p class="text-2xl font-bold text-yellow-400">{{ resource_spikes|length }}</p>
+    </div>
+    <div class="bg-gray-800 p-4 rounded-lg">
+        <h3 class="text-sm font-medium text-gray-400">Error Bursts</h3>
+        <p class="text-2xl font-bold text-red-400">{{ error_bursts|length }}</p>
+    </div>
+    <div class="bg-gray-800 p-4 rounded-lg">
+        <h3 class="text-sm font-medium text-gray-400">Performance Issues</h3>
+        <p class="text-2xl font-bold text-orange-400">{{ performance_regressions|length }}</p>
+    </div>
+    <div class="bg-gray-800 p-4 rounded-lg">
+        <h3 class="text-sm font-medium text-gray-400">Bottlenecks</h3>
+        <p class="text-2xl font-bold text-purple-400">{{ bottlenecks|length }}</p>
+    </div>
+</div>
+
+{% if total_anomalies == 0 %}
+<div class="bg-green-900 border border-green-700 text-green-200 px-4 py-3 rounded mb-6">
+    <strong>✓ All Clear</strong> - No anomalies detected in the last 24 hours
+</div>
+{% endif %}
+
+<!-- Resource Spikes -->
+{% if resource_spikes %}
+<div class="bg-gray-800 p-6 rounded-lg mb-6">
+    <h3 class="text-lg font-bold mb-4 text-yellow-400">🔥 Resource Spikes</h3>
+    <div class="space-y-3">
+        {% for spike in resource_spikes %}
+        <div class="bg-gray-700 p-4 rounded border-l-4 border-yellow-500">
+            <div class="flex justify-between items-start">
+                <div>
+                    <span class="font-mono text-sm">{{ spike.run_id|default:"Unknown Run" }}</span>
+                    <p class="text-sm mt-1">{{ spike.metric }} usage: {{ spike.value|floatformat:1 }}% (z-score: {{ spike.z_score|floatformat:2 }})</p>
+                </div>
+                <span class="px-2 py-1 text-xs rounded-full {% if spike.severity == 'high' %}bg-red-900 text-red-200{% else %}bg-yellow-900 text-yellow-200{% endif %}">
+                    {{ spike.severity|title }}
+                </span>
+            </div>
+            <p class="text-xs text-gray-400 mt-2">{{ spike.timestamp|date:"Y-m-d H:i:s" }}</p>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+<!-- Error Bursts -->
+{% if error_bursts %}
+<div class="bg-gray-800 p-6 rounded-lg mb-6">
+    <h3 class="text-lg font-bold mb-4 text-red-400">⚠️ Error Bursts</h3>
+    <div class="space-y-3">
+        {% for burst in error_bursts %}
+        <div class="bg-gray-700 p-4 rounded border-l-4 border-red-500">
+            <div class="flex justify-between items-start">
+                <div>
+                    <p class="font-semibold">{{ burst.error_count }} errors in one hour</p>
+                    <p class="text-sm text-gray-400 mt-1">Unusual error concentration detected</p>
+                </div>
+                <span class="px-2 py-1 text-xs rounded-full {% if burst.severity == 'high' %}bg-red-900 text-red-200{% else %}bg-orange-900 text-orange-200{% endif %}">
+                    {{ burst.severity|title }}
+                </span>
+            </div>
+            <p class="text-xs text-gray-400 mt-2">{{ burst.timestamp|date:"Y-m-d H:i:s" }}</p>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+<!-- Performance Regressions -->
+{% if performance_regressions %}
+<div class="bg-gray-800 p-6 rounded-lg mb-6">
+    <h3 class="text-lg font-bold mb-4 text-orange-400">📉 Performance Regressions</h3>
+    <div class="space-y-3">
+        {% for regression in performance_regressions %}
+        <div class="bg-gray-700 p-4 rounded border-l-4 border-orange-500">
+            <div class="flex justify-between items-start">
+                <div>
+                    <p class="font-semibold">{{ regression.metric }} performance degraded</p>
+                    <p class="text-sm mt-1">Recent: {{ regression.recent_avg|floatformat:1 }}% vs Baseline: {{ regression.baseline_avg|floatformat:1 }}%</p>
+                    <p class="text-sm text-orange-400">+{{ regression.increase_pct|floatformat:1 }}% increase</p>
+                </div>
+                <span class="px-2 py-1 text-xs rounded-full {% if regression.severity == 'high' %}bg-red-900 text-red-200{% else %}bg-orange-900 text-orange-200{% endif %}">
+                    {{ regression.severity|title }}
+                </span>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+<!-- Bottlenecks -->
+{% if bottlenecks %}
+<div class="bg-gray-800 p-6 rounded-lg mb-6">
+    <h3 class="text-lg font-bold mb-4 text-purple-400">🔧 System Bottlenecks</h3>
+    <div class="space-y-3">
+        {% for bottleneck in bottlenecks %}
+        <div class="bg-gray-700 p-4 rounded border-l-4 border-purple-500">
+            <div class="flex justify-between items-start">
+                <div>
+                    <p class="font-semibold">{{ bottleneck.type }} Bottleneck</p>
+                    <p class="text-sm mt-1">{{ bottleneck.description }}</p>
+                </div>
+                <span class="px-2 py-1 text-xs rounded-full {% if bottleneck.severity == 'high' %}bg-red-900 text-red-200{% else %}bg-purple-900 text-purple-200{% endif %}">
+                    {{ bottleneck.severity|title }}
+                </span>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+<!-- Real-time Updates -->
+<div class="bg-gray-800 p-4 rounded-lg">
+    <p class="text-sm text-gray-400">🔄 Auto-refreshing every 30 seconds</p>
+</div>
+
+<script>
+    // Auto-refresh anomalies
+    setInterval(function() {
+        fetch('{% url "api_anomalies" %}')
+            .then(response => response.json())
+            .then(data => {
+                // Update UI with new anomaly data
+                console.log('Updated anomalies:', data);
+                // In production, you'd update the UI elements here
+            })
+            .catch(error => console.error('Error fetching anomalies:', error));
+    }, 30000);
+</script>
+{% endblock %}

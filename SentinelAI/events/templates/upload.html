@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% block page_title %}Upload Logs{% endblock %}
+
+{% block content %}
+<div class="bg-gray-800 p-4 rounded-lg">
+    <h3 class="text-lg font-bold mb-4">Upload Log Files</h3>
+    <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        <input type="file" name="file" accept=".json,.csv,.txt" class="mb-4">
+        <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">Upload</button>
+    </form>
+    <p class="mt-4">Supported formats: JSON, CSV, TXT</p>
+</div>
+{% endblock %}

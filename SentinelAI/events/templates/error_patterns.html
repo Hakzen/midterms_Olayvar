@@ -1,0 +1,147 @@
+{% extends 'base.html' %}
+{% block page_title %}Error Patterns{% endblock %}
+
+{% block content %}
+<div class="mb-6">
+    <h2 class="text-2xl font-bold mb-2">Error Pattern Analysis</h2>
+    <p class="text-gray-400">Clustered error analysis to identify recurring issues and patterns</p>
+</div>
+
+{% if error_message %}
+<div class="bg-red-900 border border-red-700 text-red-200 px-4 py-3 rounded mb-6">
+    <strong>⚠️ Analytics Error:</strong> {{ error_message }}
+</div>
+{% endif %}
+
+<!-- Summary -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+    <div class="bg-gray-800 p-4 rounded-lg">
+        <h3 class="text-sm font-medium text-gray-400">Error Clusters</h3>
+        <p class="text-2xl font-bold text-red-400">{{ total_clusters|default:0 }}</p>
+    </div>
+    <div class="bg-gray-800 p-4 rounded-lg">
+        <h3 class="text-sm font-medium text-gray-400">Unique Patterns</h3>
+        <p class="text-2xl font-bold text-orange-400">{{ top_patterns|length|default:0 }}</p>
+    </div>
+    <div class="bg-gray-800 p-4 rounded-lg">
+        <h3 class="text-sm font-medium text-gray-400">Total Errors</h3>
+        <p class="text-2xl font-bold text-yellow-400">
+            {% if top_patterns %}
+                {% for pattern in top_patterns %}
+                    {{ pattern.count }}
+                {% endfor %}
+            {% else %}
+                0
+            {% endif %}
+        </p>
+    </div>
+</div>
+
+<!-- Top Error Patterns -->
+{% if top_patterns %}
+<div class="bg-gray-800 p-6 rounded-lg mb-6">
+    <h3 class="text-lg font-bold mb-4">🔥 Most Frequent Error Patterns</h3>
+    <div class="space-y-3">
+        {% for pattern in top_patterns %}
+        <div class="bg-gray-700 p-4 rounded hover:bg-gray-600 transition-colors">
+            <div class="flex justify-between items-start">
+                <div class="flex-1">
+                    <p class="font-mono text-sm break-all">{{ pattern.message|truncatechars:100 }}</p>
+                    <p class="text-sm text-gray-400 mt-2">Occurrences: {{ pattern.count }}</p>
+                </div>
+                <div class="ml-4 text-right">
+                    <div class="text-2xl font-bold text-red-400">{{ pattern.count }}</div>
+                    <div class="text-xs text-gray-400">times</div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% else %}
+<div class="bg-gray-800 p-6 rounded-lg mb-6">
+    <div class="text-center text-gray-400">
+        <p class="text-lg">🎉 No error patterns found</p>
+        <p class="text-sm mt-2">Upload log files with errors to see pattern analysis</p>
+    </div>
+</div>
+{% endif %}
+
+<!-- Error Clusters -->
+{% if error_clusters %}
+<div class="bg-gray-800 p-6 rounded-lg">
+    <h3 class="text-lg font-bold mb-4">🔍 Error Clusters (Similar Messages)</h3>
+    <div class="space-y-6">
+        {% for pattern, errors in error_clusters.items %}
+        <div class="bg-gray-700 p-4 rounded">
+            <div class="flex justify-between items-center mb-3">
+                <h4 class="font-semibold text-yellow-400">{{ pattern|truncatechars:80 }}</h4>
+                <span class="px-2 py-1 bg-red-900 text-red-200 text-xs rounded-full">
+                    {{ errors|length }} similar errors
+                </span>
+            </div>
+            <div class="space-y-2">
+                {% for error in errors|slice:":3" %}
+                <div class="bg-gray-800 p-3 rounded">
+                    <div class="flex justify-between items-start">
+                        <div class="flex-1">
+                            <p class="font-mono text-xs">{{ error.message|truncatechars:120 }}</p>
+                            <div class="flex items-center space-x-4 mt-2 text-xs text-gray-400">
+                                <span>Run: {{ error.run_id|default:"Unknown" }}</span>
+                                <span>Model: {{ error.model|default:"Unknown" }}</span>
+                            </div>
+                        </div>
+                        <span class="text-xs text-gray-500">{{ error.timestamp|date:"H:i:s" }}</span>
+                    </div>
+                </div>
+                {% endfor %}
+                {% if errors|length > 3 %}
+                <div class="text-center text-sm text-gray-400">
+                    ... and {{ errors|length|add:"-3" }} more similar errors
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% else %}
+<div class="bg-gray-800 p-6 rounded-lg">
+    <div class="text-center text-gray-400">
+        <p class="text-lg">🔍 No error clusters found</p>
+        <p class="text-sm mt-2">Errors appear to be unique or insufficient data for clustering</p>
+    </div>
+</div>
+{% endif %}
+
+<!-- Pattern Insights -->
+<div class="bg-gray-800 p-6 rounded-lg mt-6">
+    <h3 class="text-lg font-bold mb-4">💡 Pattern Insights</h3>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="bg-gray-700 p-4 rounded">
+            <h4 class="font-semibold mb-2 text-blue-400">Common Error Types</h4>
+            <ul class="text-sm space-y-1">
+                {% if top_patterns %}
+                    {% for pattern in top_patterns|slice:":5" %}
+                    <li class="flex justify-between">
+                        <span>{{ pattern.message|truncatechars:40 }}</span>
+                        <span class="text-red-400">{{ pattern.count }}x</span>
+                    </li>
+                    {% endfor %}
+                {% else %}
+                    <li class="text-gray-400">No error data available</li>
+                {% endif %}
+            </ul>
+        </div>
+        <div class="bg-gray-700 p-4 rounded">
+            <h4 class="font-semibold mb-2 text-green-400">Recommendations</h4>
+            <ul class="text-sm space-y-1">
+                <li>• Focus on top error patterns first</li>
+                <li>• Check resource constraints for memory errors</li>
+                <li>• Review model configurations</li>
+                <li>• Monitor error frequency trends</li>
+            </ul>
+        </div>
+    </div>
+</div>
+{% endblock %}

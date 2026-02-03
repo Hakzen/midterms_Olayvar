@@ -1,0 +1,348 @@
+{% extends 'base.html' %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <!-- Header -->
+    <div class="mb-6">
+        <h1 class="text-3xl font-bold text-white">Dashboard</h1>
+        <p class="text-gray-400 mt-2">Real-time AI observability metrics and analytics</p>
+    </div>
+
+    <!-- Key Metrics -->
+    <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-6">
+        <div class="bg-gray-800 p-4 rounded-lg border border-gray-700">
+            <h3 class="text-sm font-medium text-gray-400">Total Events</h3>
+            <p class="text-2xl font-bold text-white mt-1">{{ total_events }}</p>
+        </div>
+        <div class="bg-gray-800 p-4 rounded-lg border border-gray-700">
+            <h3 class="text-sm font-medium text-gray-400">Errors</h3>
+            <p class="text-2xl font-bold text-red-400 mt-1">{{ error_count }}</p>
+        </div>
+        <div class="bg-gray-800 p-4 rounded-lg border border-gray-700">
+            <h3 class="text-sm font-medium text-gray-400">Warnings</h3>
+            <p class="text-2xl font-bold text-yellow-400 mt-1">{{ warning_count }}</p>
+        </div>
+        <div class="bg-gray-800 p-4 rounded-lg border border-gray-700">
+            <h3 class="text-sm font-medium text-gray-400">Error Rate</h3>
+            <p class="text-2xl font-bold {% if error_rate > 5 %}text-red-400{% elif error_rate > 2 %}text-yellow-400{% else %}text-green-400{% endif %} mt-1">{{ error_rate|floatformat:1 }}%</p>
+        </div>
+        <div class="bg-gray-800 p-4 rounded-lg border border-gray-700">
+            <h3 class="text-sm font-medium text-gray-400">Active Runs</h3>
+            <p class="text-2xl font-bold text-blue-400 mt-1">{{ active_runs }}</p>
+        </div>
+        <div class="bg-gray-800 p-4 rounded-lg border border-gray-700">
+            <h3 class="text-sm font-medium text-gray-400">Avg CPU</h3>
+            <p class="text-2xl font-bold text-purple-400 mt-1">{{ avg_cpu|floatformat:1 }}%</p>
+        </div>
+    </div>
+
+    <!-- Charts Section -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+        <!-- Events Timeline -->
+        <div class="bg-gray-800 rounded-lg border border-gray-700">
+            <div class="p-4 border-b border-gray-700">
+                <h3 class="text-lg font-bold text-white">Events Timeline (24h)</h3>
+            </div>
+            <div class="p-4" style="height: 300px;">
+                <canvas id="eventsChart"></canvas>
+            </div>
+        </div>
+        
+        <!-- Resource Trends -->
+        <div class="bg-gray-800 rounded-lg border border-gray-700">
+            <div class="p-4 border-b border-gray-700">
+                <h3 class="text-lg font-bold text-white">Resource Trends (24h)</h3>
+            </div>
+            <div class="p-4" style="height: 300px;">
+                <canvas id="resourceChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Secondary Charts -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+        <!-- Error Distribution -->
+        <div class="bg-gray-800 rounded-lg border border-gray-700">
+            <div class="p-4 border-b border-gray-700">
+                <h3 class="text-lg font-bold text-white">Error Distribution</h3>
+            </div>
+            <div class="p-4" style="height: 250px;">
+                <canvas id="errorDistributionChart"></canvas>
+            </div>
+        </div>
+        
+        <!-- Top Models -->
+        <div class="bg-gray-800 rounded-lg border border-gray-700">
+            <div class="p-4 border-b border-gray-700">
+                <h3 class="text-lg font-bold text-white">Top Models by Activity</h3>
+            </div>
+            <div class="p-4" style="height: 250px;">
+                <canvas id="modelsChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Resource Overview -->
+    <div class="bg-gray-800 rounded-lg border border-gray-700 mb-6">
+        <div class="p-4 border-b border-gray-700">
+            <h3 class="text-lg font-bold text-white">Resource Overview</h3>
+        </div>
+        <div class="p-4">
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="text-center">
+                    <h4 class="text-sm font-medium text-gray-400 mb-2">CPU Usage</h4>
+                    <div class="relative pt-1">
+                        <div class="flex mb-2 items-center justify-center">
+                            <div class="text-2xl font-bold text-blue-400">{{ avg_cpu|floatformat:1 }}%</div>
+                        </div>
+                        <div class="w-full bg-gray-700 rounded-full h-2">
+                            <div class="bg-blue-600 h-2 rounded-full transition-all duration-300" style="width: {{ avg_cpu|floatformat:0 }}%"></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="text-center">
+                    <h4 class="text-sm font-medium text-gray-400 mb-2">RAM Usage</h4>
+                    <div class="relative pt-1">
+                        <div class="flex mb-2 items-center justify-center">
+                            <div class="text-2xl font-bold text-green-400">{{ avg_ram|floatformat:1 }} GB</div>
+                        </div>
+                        <div class="w-full bg-gray-700 rounded-full h-2">
+                            <div class="bg-green-600 h-2 rounded-full transition-all duration-300" style="width: {{ avg_ram|floatformat:0 }}%"></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="text-center">
+                    <h4 class="text-sm font-medium text-gray-400 mb-2">GPU Usage</h4>
+                    <div class="relative pt-1">
+                        <div class="flex mb-2 items-center justify-center">
+                            <div class="text-2xl font-bold text-purple-400">{{ avg_gpu|floatformat:1 }}%</div>
+                        </div>
+                        <div class="w-full bg-gray-700 rounded-full h-2">
+                            <div class="bg-purple-600 h-2 rounded-full transition-all duration-300" style="width: {{ avg_gpu|floatformat:0 }}%"></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="text-center">
+                    <h4 class="text-sm font-medium text-gray-400 mb-2">VRAM Usage</h4>
+                    <div class="relative pt-1">
+                        <div class="flex mb-2 items-center justify-center">
+                            <div class="text-2xl font-bold text-orange-400">{{ avg_vram|floatformat:1 }} GB</div>
+                        </div>
+                        <div class="w-full bg-gray-700 rounded-full h-2">
+                            <div class="bg-orange-600 h-2 rounded-full transition-all duration-300" style="width: {{ avg_vram|floatformat:0 }}%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Events -->
+    <div class="bg-gray-800 rounded-lg border border-gray-700">
+        <div class="p-4 border-b border-gray-700">
+            <div class="flex justify-between items-center">
+                <h3 class="text-lg font-bold text-white">Recent Events</h3>
+                <a href="{% url 'event_viewer' %}" class="text-blue-400 hover:text-blue-300 text-sm font-medium">View All →</a>
+            </div>
+        </div>
+        <div class="overflow-x-auto">
+            <div class="max-h-64 overflow-y-auto">
+                <table class="w-full text-sm">
+                    <thead class="bg-gray-700 sticky top-0">
+                        <tr>
+                            <th class="text-left py-3 px-4 font-medium text-gray-300">Time</th>
+                            <th class="text-left py-3 px-4 font-medium text-gray-300">Run ID</th>
+                            <th class="text-left py-3 px-4 font-medium text-gray-300">Event</th>
+                            <th class="text-left py-3 px-4 font-medium text-gray-300">Status</th>
+                            <th class="text-left py-3 px-4 font-medium text-gray-300">Model</th>
+                            <th class="text-left py-3 px-4 font-medium text-gray-300">Message</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for event in recent_events %}
+                        <tr class="border-b border-gray-700 hover:bg-gray-700 transition-colors">
+                            <td class="py-3 px-4 text-gray-300">{{ event.timestamp|date:"H:i:s" }}</td>
+                            <td class="py-3 px-4 font-mono text-xs text-gray-400">{{ event.run_id|default:"-" }}</td>
+                            <td class="py-3 px-4 text-gray-300">{{ event.event }}</td>
+                            <td class="py-3 px-4">
+                                <span class="px-2 py-1 text-xs rounded-full
+                                    {% if event.status == 'error' %}bg-red-900 text-red-200
+                                    {% elif event.status == 'warning' %}bg-yellow-900 text-yellow-200
+                                    {% else %}bg-blue-900 text-blue-200{% endif %}">
+                                    {{ event.status }}
+                                </span>
+                            </td>
+                            <td class="py-3 px-4 text-gray-300">{{ event.model_name|default:"-" }}</td>
+                            <td class="py-3 px-4 text-gray-300">
+                                <div class="max-w-xs truncate" title="{{ event.message }}">
+                                    {{ event.message|truncatechars:60 }}
+                                </div>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="6" class="py-8 text-center text-gray-400">
+                                <p>No events found. Upload log files to see activity.</p>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Events Timeline Chart
+    const eventsData = {{ events_over_time|safe }};
+    const eventsLabels = eventsData.map(function(d) { return new Date(d.hour).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}); });
+    const eventsCounts = eventsData.map(function(d) { return d.count; });
+
+    new Chart(document.getElementById('eventsChart'), {
+        type: 'line',
+        data: {
+            labels: eventsLabels,
+            datasets: [{
+                label: 'Events',
+                data: eventsCounts,
+                borderColor: 'rgb(59, 130, 246)',
+                backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                fill: true,
+                tension: 0.4
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false }
+            },
+            scales: {
+                y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.1)' } },
+                x: { grid: { color: 'rgba(255,255,255,0.1)' } }
+            }
+        }
+    });
+
+    // Resource Trends Chart
+    const resourceData = {{ resource_trends|safe }};
+    const resourceLabels = resourceData.map(function(d) { return new Date(d.hour).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}); });
+
+    new Chart(document.getElementById('resourceChart'), {
+        type: 'line',
+        data: {
+            labels: resourceLabels,
+            datasets: [
+                {
+                    label: 'CPU %',
+                    data: resourceData.map(function(d) { return d.avg_cpu ? parseFloat(d.avg_cpu).toFixed(1) : 0; }),
+                    borderColor: 'rgb(59, 130, 246)',
+                    backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                    tension: 0.4
+                },
+                {
+                    label: 'RAM GB',
+                    data: resourceData.map(function(d) { return d.avg_ram ? parseFloat(d.avg_ram).toFixed(1) : 0; }),
+                    borderColor: 'rgb(34, 197, 94)',
+                    backgroundColor: 'rgba(34, 197, 94, 0.1)',
+                    tension: 0.4
+                },
+                {
+                    label: 'GPU %',
+                    data: resourceData.map(function(d) { return d.avg_gpu ? parseFloat(d.avg_gpu).toFixed(1) : 0; }),
+                    borderColor: 'rgb(168, 85, 247)',
+                    backgroundColor: 'rgba(168, 85, 247, 0.1)',
+                    tension: 0.4
+                },
+                {
+                    label: 'VRAM GB',
+                    data: resourceData.map(function(d) { return d.avg_vram ? parseFloat(d.avg_vram).toFixed(1) : 0; }),
+                    borderColor: 'rgb(251, 146, 60)',
+                    backgroundColor: 'rgba(251, 146, 60, 0.1)',
+                    tension: 0.4
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { 
+                    display: true,
+                    position: 'top',
+                    labels: { color: '#e0e0e0' }
+                }
+            },
+            scales: {
+                y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.1)' } },
+                x: { grid: { color: 'rgba(255,255,255,0.1)' } }
+            }
+        }
+    });
+
+    // Error Distribution Chart
+    const errorData = {{ error_distribution|safe }};
+    const errorLabels = errorData.map(function(d) { return d.event || 'Unknown'; });
+    const errorCounts = errorData.map(function(d) { return d.count; });
+
+    new Chart(document.getElementById('errorDistributionChart'), {
+        type: 'doughnut',
+        data: {
+            labels: errorLabels,
+            datasets: [{
+                data: errorCounts,
+                backgroundColor: [
+                    'rgba(239, 68, 68, 0.8)',
+                    'rgba(245, 158, 11, 0.8)',
+                    'rgba(59, 130, 246, 0.8)',
+                    'rgba(34, 197, 94, 0.8)',
+                    'rgba(168, 85, 247, 0.8)'
+                ],
+                borderWidth: 0
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'right',
+                    labels: { color: '#e0e0e0' }
+                }
+            }
+        }
+    });
+
+    // Top Models Chart
+    const modelsData = {{ top_models|safe }};
+    const modelLabels = modelsData.map(function(d) { return d.model_name || 'Unknown'; });
+    const modelCounts = modelsData.map(function(d) { return d.event_count; });
+
+    new Chart(document.getElementById('modelsChart'), {
+        type: 'bar',
+        data: {
+            labels: modelLabels,
+            datasets: [{
+                label: 'Events',
+                data: modelCounts,
+                backgroundColor: 'rgba(59, 130, 246, 0.8)',
+                borderColor: 'rgb(59, 130, 246)',
+                borderWidth: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false }
+            },
+            scales: {
+                y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.1)' } },
+                x: { grid: { color: 'rgba(255,255,255,0.1)' } }
+            }
+        }
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,68 @@
+{% extends 'base.html' %}
+{% block page_title %}Errors{% endblock %}
+
+{% block content %}
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+    <div class="bg-gray-800 p-4 rounded-lg">
+        <h3 class="text-lg font-bold mb-4">Top Error Messages</h3>
+        <ul>
+            {% for error in error_messages %}
+            <li>{{ error.message }} ({{ error.count }} times)</li>
+            {% endfor %}
+        </ul>
+    </div>
+    <div class="bg-gray-800 p-4 rounded-lg">
+        <h3 class="text-lg font-bold mb-4">Errors Over Time</h3>
+        <canvas id="errorsChart"></canvas>
+    </div>
+</div>
+
+<div class="bg-gray-800 p-4 rounded-lg">
+    <h3 class="text-lg font-bold mb-4">Recent Errors</h3>
+    <table class="w-full">
+        <thead>
+            <tr>
+                <th class="text-left">Timestamp</th>
+                <th class="text-left">Run ID</th>
+                <th class="text-left">Message</th>
+                <th class="text-left">Model</th>
+                <th class="text-left">Dataset</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for error in errors %}
+            <tr>
+                <td>{{ error.timestamp }}</td>
+                <td>{{ error.run_id }}</td>
+                <td>{{ error.message|truncatechars:100 }}</td>
+                <td>{{ error.model_name|default:'-' }}</td>
+                <td>{{ error.dataset|default:'-' }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<script>
+    const errorsData = JSON.parse('{{ errors_over_time }}');
+    const labels = errorsData.map(function(d) { return new Date(d.hour).toLocaleString(); });
+    const counts = errorsData.map(function(d) { return d.count; });
+
+    const ctx = document.getElementById('errorsChart').getContext('2d');
+    new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: labels,
+            datasets: [{
+                label: 'Errors',
+                data: counts,
+                borderColor: 'rgb(239, 68, 68)',
+                backgroundColor: 'rgba(239, 68, 68, 0.1)',
+            }]
+        },
+        options: {
+            responsive: true
+        }
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Sentinel AI - Local AI Observability{% endblock %}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        .dark { background-color: #1f2937; color: #f9fafb; }
+        .sidebar { width: 250px; }
+        .main-content { margin-left: 250px; }
+    </style>
+</head>
+<body class="bg-gray-900 text-gray-100 min-h-screen flex">
+    <!-- Sidebar -->
+    <aside class="sidebar bg-gray-800 h-screen fixed left-0 top-0 p-4">
+        <h2 class="text-xl font-bold mb-6">Sentinel AI</h2>
+        <nav class="space-y-2">
+            <a href="{% url 'dashboard' %}" class="block py-2 px-4 rounded hover:bg-gray-700">Dashboard</a>
+            <a href="{% url 'event_viewer' %}" class="block py-2 px-4 rounded hover:bg-gray-700">Event Viewer</a>
+            <a href="{% url 'errors' %}" class="block py-2 px-4 rounded hover:bg-gray-700">Errors</a>
+            <a href="{% url 'system_health' %}" class="block py-2 px-4 rounded hover:bg-gray-700">System Health</a>
+            <a href="{% url 'runs' %}" class="block py-2 px-4 rounded hover:bg-gray-700">Runs</a>
+            <hr class="border-gray-700">
+            <div class="text-xs text-gray-400 uppercase tracking-wider px-4 pt-2">Management</div>
+            <a href="{% url 'alert_thresholds' %}" class="block py-2 px-4 rounded hover:bg-gray-700">Alerts</a>
+            <a href="{% url 'system_settings' %}" class="block py-2 px-4 rounded hover:bg-gray-700">Settings</a>
+            <hr class="border-gray-700">
+            <div class="text-xs text-gray-400 uppercase tracking-wider px-4 pt-2">Smart Features</div>
+            <a href="{% url 'anomalies' %}" class="block py-2 px-4 rounded hover:bg-gray-700">Anomalies</a>
+            <a href="{% url 'error_patterns' %}" class="block py-2 px-4 rounded hover:bg-gray-700">Error Patterns</a>
+            <a href="{% url 'run_analysis' %}" class="block py-2 px-4 rounded hover:bg-gray-700">Run Analysis</a>
+        </nav>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="main-content flex-1">
+        <!-- Header -->
+        <div class="bg-gray-900 border-b border-gray-700">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex justify-between items-center py-4">
+                    <div class="flex items-center">
+                        <a href="{% url 'dashboard' %}" class="flex items-center hover:opacity-80 transition-opacity">
+                            <h1 class="text-2xl font-bold text-white">Sentinel AI</h1>
+                            <span class="ml-3 text-sm text-gray-400">AI Observability Platform</span>
+                        </a>
+                    </div>
+                    <div class="flex items-center space-x-3">
+                        <div class="flex items-center space-x-2">
+                            <a href="{% url 'export_data' %}" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors">
+                                📊 Export Data
+                            </a>
+                            <a href="{% url 'export_summary' %}" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors">
+                                📈 Export Summary
+                            </a>
+                            <a href="{% url 'alert_thresholds' %}" class="bg-gray-800 hover:bg-gray-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors border border-gray-700" id="alerts-link">
+                                Alerts
+                                <span id="alert-badge" class="ml-2 hidden px-2 py-0.5 rounded-full text-xs font-semibold"></span>
+                            </a>
+                        </div>
+                        <button id="upload-btn" class="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors">
+                            📤 Upload Logs
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!-- Content -->
+        <main class="p-6">
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="mb-4 p-4 rounded-md {% if message.tags == 'success' %}bg-green-50 text-green-800{% elif message.tags == 'error' %}bg-red-50 text-red-800{% else %}bg-blue-50 text-blue-800{% endif %}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+            {% block content %}{% endblock %}
+        </main>
+
+        <!-- Footer -->
+        <footer class="bg-gray-800 p-4 text-center">
+            <p>Sentinel AI – Local AI Observability Tool | Version 1.0.0</p>
+        </footer>
+    </div>
+
+    <!-- Drag & Drop Upload Modal -->
+    <div id="upload-modal" class="fixed inset-0 bg-black bg-opacity-50 hidden flex items-center justify-center">
+        <div class="bg-gray-800 p-6 rounded-lg w-96">
+            <h3 class="text-lg font-bold mb-4">Upload Log Files</h3>
+            <div id="drop-zone" class="border-2 border-dashed border-gray-600 p-8 text-center rounded">
+                Drag & drop files here or <label for="file-input" class="text-blue-400 cursor-pointer">browse</label>
+                <input type="file" id="file-input" multiple class="hidden">
+            </div>
+            <div class="mt-4 flex justify-end">
+                <button id="close-modal" class="px-4 py-2 bg-gray-600 rounded">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast-container" class="fixed top-4 right-4 z-50 space-y-2"></div>
+
+    <script>
+        // Simple drag & drop JS
+        const uploadBtn = document.getElementById('upload-btn');
+        const modal = document.getElementById('upload-modal');
+        const closeModal = document.getElementById('close-modal');
+        const dropZone = document.getElementById('drop-zone');
+        const fileInput = document.getElementById('file-input');
+
+        uploadBtn.addEventListener('click', () => modal.classList.remove('hidden'));
+        closeModal.addEventListener('click', () => modal.classList.add('hidden'));
+
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.classList.add('bg-gray-700');
+        });
+        dropZone.addEventListener('dragleave', () => dropZone.classList.remove('bg-gray-700'));
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('bg-gray-700');
+            const files = e.dataTransfer.files;
+            handleFiles(files);
+        });
+        fileInput.addEventListener('change', (e) => handleFiles(e.target.files));
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+
+            const toast = document.createElement('div');
+            const base = 'px-4 py-3 rounded-lg shadow-lg border text-sm max-w-sm';
+            let colors = 'bg-gray-800 border-gray-700 text-gray-100';
+            if (type === 'success') colors = 'bg-green-900 border-green-700 text-green-100';
+            if (type === 'error') colors = 'bg-red-900 border-red-700 text-red-100';
+            if (type === 'warning') colors = 'bg-yellow-900 border-yellow-700 text-yellow-100';
+            toast.className = `${base} ${colors}`;
+            toast.textContent = message;
+
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.classList.add('opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        async function uploadFile(file) {
+            const formData = new FormData();
+            formData.append('file', file);
+
+            const response = await fetch('{% url "upload_file" %}', {
+                method: 'POST',
+                body: formData,
+                headers: {
+                    'X-CSRFToken': '{{ csrf_token }}'
+                }
+            });
+
+            let data = null;
+            try {
+                data = await response.json();
+            } catch (e) {
+                data = null;
+            }
+
+            if (!response.ok) {
+                const msg = (data && data.error) ? data.error : `Upload failed (${response.status})`;
+                throw new Error(msg);
+            }
+
+            return data;
+        }
+
+        async function handleFiles(files) {
+            const list = Array.from(files || []);
+            if (list.length === 0) return;
+
+            uploadBtn.disabled = true;
+            uploadBtn.classList.add('opacity-60');
+
+            showToast(`Uploading ${list.length} file(s)...`, 'info');
+
+            let totalUploaded = 0;
+            for (const file of list) {
+                try {
+                    const data = await uploadFile(file);
+                    totalUploaded += (data && data.count) ? data.count : 0;
+                    showToast(`Uploaded ${file.name} (${(data && data.count) ? data.count : 0} logs)`, 'success');
+                } catch (err) {
+                    showToast(`${file.name}: ${err.message}`, 'error');
+                }
+            }
+
+            uploadBtn.disabled = false;
+            uploadBtn.classList.remove('opacity-60');
+
+            if (totalUploaded > 0) {
+                showToast(`Done. Total logs ingested: ${totalUploaded}. Refreshing...`, 'success');
+                setTimeout(() => location.reload(), 800);
+            }
+        }
+
+        async function refreshAlertBadge() {
+            const badge = document.getElementById('alert-badge');
+            if (!badge) return;
+
+            try {
+                const res = await fetch('{% url "api_alert_status" %}?run_checks=1');
+                const data = await res.json();
+                const count = data.unresolved_alerts || 0;
+                const status = data.status || 'healthy';
+
+                if (count <= 0) {
+                    badge.classList.add('hidden');
+                    badge.textContent = '';
+                    return;
+                }
+
+                badge.classList.remove('hidden');
+                badge.textContent = String(count);
+                badge.className = 'ml-2 px-2 py-0.5 rounded-full text-xs font-semibold';
+                if (status === 'critical') badge.classList.add('bg-red-700', 'text-red-100');
+                else badge.classList.add('bg-yellow-700', 'text-yellow-100');
+            } catch (e) {
+                // ignore
+            }
+        }
+
+        refreshAlertBadge();
+        setInterval(refreshAlertBadge, 30000);
+    </script>
+</body>
+</html>

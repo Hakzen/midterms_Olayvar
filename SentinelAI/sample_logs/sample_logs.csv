@@ -1,0 +1,6 @@
+timestamp,run_id,event,status,message,cpu,ram,gpu,vram,disk,model,dataset
+2026-02-04T10:00:00Z,test_run_005,training_step,info,Training step 0 completed,65.2,8.5,72.1,6.2,95.3,gpt-neo-20b,synthetic_data
+2026-02-04T10:00:15Z,test_run_005,training_step,info,Training step 1 completed,68.7,8.8,75.4,6.5,96.8,gpt-neo-20b,synthetic_data
+2026-02-04T10:00:30Z,test_run_005,training_step,warning,High memory usage detected (90%),85.3,12.1,88.7,8.2,98.1,gpt-neo-20b,synthetic_data
+2026-02-04T10:00:45Z,test_run_005,system_check,info,System check passed,62.1,9.2,70.3,6.1,97.2,gpt-neo-20b,synthetic_data
+2026-02-04T10:01:00Z,test_run_005,training_step,info,Training step 2 completed,70.5,9.5,78.2,6.8,99.4,gpt-neo-20b,synthetic_data

@@ -1,0 +1,166 @@
+{% extends 'base.html' %}
+
+{% block title %}Add Event Log{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto py-8">
+    <!-- Header -->
+    <div class="mb-8">
+        <div class="flex items-center mb-2">
+            <a href="{% url 'home' %}" class="text-cyan-400 hover:text-cyan-300 mr-4">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+                </svg>
+            </a>
+            <h1 class="text-3xl font-bold text-white">Sentinel AI</h1>
+        </div>
+        <p class="text-gray-400">Add Event Logs</p>
+    </div>
+
+    <!-- Drag & Drop Upload -->
+    <div class="bg-gray-800 rounded-xl shadow-lg border border-gray-700 p-8 mb-8">
+        <div id="drop-zone" class="border-2 border-dashed border-gray-600 rounded-xl p-12 text-center hover:border-cyan-400 transition-colors cursor-pointer">
+            <svg class="w-16 h-16 text-gray-500 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
+            </svg>
+            <h3 class="text-xl font-semibold text-white mb-2">Drag & drop log files here</h3>
+            <p class="text-gray-400 mb-4">or click to browse</p>
+            <input type="file" id="file-input" class="hidden" accept=".txt,.csv,.json" multiple>
+            <button type="button" onclick="document.getElementById('file-input').click()" class="bg-cyan-600 hover:bg-cyan-700 text-white px-6 py-2 rounded-lg transition-colors">
+                Browse Files
+            </button>
+        </div>
+        <p class="text-sm text-gray-500 mt-4">Files will be parsed automatically into events</p>
+        <div id="upload-status" class="mt-4 hidden">
+            <div class="flex items-center text-green-400">
+                <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                </svg>
+                <span id="status-text"></span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Manual Add Event -->
+    <details class="bg-gray-800 rounded-xl shadow-lg border border-gray-700">
+        <summary class="cursor-pointer p-6 text-white font-semibold hover:bg-gray-700 rounded-t-xl transition-colors">
+            <svg class="w-5 h-5 inline mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+            </svg>
+            Manual Add Event
+        </summary>
+        <div class="p-6">
+            <form id="manual-form" method="post" action="{% url 'add_event_log' %}">
+                {% csrf_token %}
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <label for="title" class="block text-sm font-medium text-gray-300 mb-2">Title</label>
+                        <input type="text" id="title" name="title" required class="w-full bg-gray-700 border border-gray-600 rounded-lg px-3 py-2 text-white focus:outline-none focus:ring-2 focus:ring-cyan-500">
+                    </div>
+                    <div>
+                        <label for="source" class="block text-sm font-medium text-gray-300 mb-2">Source</label>
+                        <input type="text" id="source" name="source" required class="w-full bg-gray-700 border border-gray-600 rounded-lg px-3 py-2 text-white focus:outline-none focus:ring-2 focus:ring-cyan-500">
+                    </div>
+                    <div>
+                        <label for="level" class="block text-sm font-medium text-gray-300 mb-2">Level</label>
+                        <select id="level" name="level" class="w-full bg-gray-700 border border-gray-600 rounded-lg px-3 py-2 text-white focus:outline-none focus:ring-2 focus:ring-cyan-500">
+                            <option value="Info">Info</option>
+                            <option value="Warning">Warning</option>
+                            <option value="Error">Error</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="category" class="block text-sm font-medium text-gray-300 mb-2">Category</label>
+                        <select id="category" name="category" class="w-full bg-gray-700 border border-gray-600 rounded-lg px-3 py-2 text-white focus:outline-none focus:ring-2 focus:ring-cyan-500">
+                            <option value="Training">Training</option>
+                            <option value="Data">Data</option>
+                            <option value="System">System</option>
+                            <option value="Error">Error</option>
+                            <option value="Warning">Warning</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="mt-6">
+                    <label for="description" class="block text-sm font-medium text-gray-300 mb-2">Description</label>
+                    <textarea id="description" name="description" rows="4" class="w-full bg-gray-700 border border-gray-600 rounded-lg px-3 py-2 text-white focus:outline-none focus:ring-2 focus:ring-cyan-500"></textarea>
+                </div>
+                <div class="mt-6 flex space-x-4">
+                    <button type="submit" class="bg-cyan-600 hover:bg-cyan-700 text-white px-6 py-2 rounded-lg transition-colors">
+                        Add Event
+                    </button>
+                    <button type="button" onclick="document.getElementById('manual-form').reset()" class="bg-gray-600 hover:bg-gray-700 text-white px-6 py-2 rounded-lg transition-colors">
+                        Clear
+                    </button>
+                </div>
+            </form>
+        </div>
+    </details>
+</div>
+
+<script>
+const dropZone = document.getElementById('drop-zone');
+const fileInput = document.getElementById('file-input');
+const uploadStatus = document.getElementById('upload-status');
+const statusText = document.getElementById('status-text');
+
+dropZone.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    dropZone.classList.add('border-cyan-400');
+});
+
+dropZone.addEventListener('dragleave', () => {
+    dropZone.classList.remove('border-cyan-400');
+});
+
+dropZone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    dropZone.classList.remove('border-cyan-400');
+    const files = e.dataTransfer.files;
+    handleFiles(files);
+});
+
+fileInput.addEventListener('change', (e) => {
+    const files = e.target.files;
+    handleFiles(files);
+});
+
+function handleFiles(files) {
+    for (let file of files) {
+        uploadFile(file);
+    }
+}
+
+function uploadFile(file) {
+    const formData = new FormData();
+    formData.append('file', file);
+
+    fetch('{% url "upload_file" %}', {
+        method: 'POST',
+        body: formData,
+        headers: {
+            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        uploadStatus.classList.remove('hidden');
+        statusText.textContent = `✔ ${data.count || 1} events imported successfully`;
+        setTimeout(() => {
+            uploadStatus.classList.add('hidden');
+        }, 3000);
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        uploadStatus.classList.remove('hidden');
+        statusText.textContent = 'Error uploading file';
+        statusText.classList.remove('text-green-400');
+        statusText.classList.add('text-red-400');
+        setTimeout(() => {
+            uploadStatus.classList.add('hidden');
+            statusText.classList.remove('text-red-400');
+            statusText.classList.add('text-green-400');
+        }, 3000);
+    });
+}
+</script>
+{% endblock %}

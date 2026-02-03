@@ -1,0 +1,18 @@
+{% csrf_token %}
+            <label for="">ID</label><br><br>
+            <input type="text" name="first"><br><br>
+            <label for="">Full Name</label><br><br>
+            <input type="text" name="last"><br><br>
+            <label for="">Department</label><br><br>
+            <input type="text" name="country"><br><br>
+            <button type="submit" id="new">Submit</button>
+        </form>
+=======
+        <form action="{% if event %}{% url 'update_event' event.id %}{% else %}{% url 'create_event' %}{% endif %}" method="post">
+            {% csrf_token %}
+            <label for="">Title</label><br><br>
+            <input type="text" name="title" value="{% if event %}{{ event.title }}{% endif %}"><br><br>
+            <label for="">Source</label><br><br>
+            <input type="text" name="source" value="{% if event %}{{ event.source }}{% endif %}"><br><br>
+            <button type="submit" id="new">{% if event %}Update{% else %}Submit{% endif %}</button>
+        </form>

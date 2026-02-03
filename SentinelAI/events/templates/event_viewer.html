@@ -1,0 +1,161 @@
+{% extends 'base.html' %}
+{% block page_title %}Event Viewer{% endblock %}
+
+{% block content %}
+<div class="mb-6">
+    <div class="flex justify-between items-center mb-4">
+        <h2 class="text-2xl font-bold">Event Viewer</h2>
+        <div class="text-sm text-gray-400">
+            {% if total_count %}{{ total_count }} total events{% endif %}
+        </div>
+    </div>
+    
+    <form method="get" class="bg-gray-800 p-4 rounded-lg">
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-6 gap-4 mb-4">
+            <input type="text" name="search" value="{{ search }}" placeholder="Search messages or run IDs" 
+                   class="px-3 py-2 bg-gray-700 rounded focus:outline-none focus:ring-2 focus:ring-blue-500">
+            
+            <select name="status" class="px-3 py-2 bg-gray-700 rounded focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="">All Status</option>
+                <option value="info" {% if status_filter == 'info' %}selected{% endif %}>Info</option>
+                <option value="warning" {% if status_filter == 'warning' %}selected{% endif %}>Warning</option>
+                <option value="error" {% if status_filter == 'error' %}selected{% endif %}>Error</option>
+            </select>
+            
+            <select name="run_id" class="px-3 py-2 bg-gray-700 rounded focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="">All Runs</option>
+                {% for run_id in filter_options.run_ids %}
+                <option value="{{ run_id }}" {% if run_id_filter == run_id %}selected{% endif %}>{{ run_id }}</option>
+                {% endfor %}
+            </select>
+            
+            <select name="model" class="px-3 py-2 bg-gray-700 rounded focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="">All Models</option>
+                {% for model in filter_options.models %}
+                <option value="{{ model }}" {% if model_filter == model %}selected{% endif %}>{{ model }}</option>
+                {% endfor %}
+            </select>
+            
+            <select name="dataset" class="px-3 py-2 bg-gray-700 rounded focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="">All Datasets</option>
+                {% for dataset in filter_options.datasets %}
+                <option value="{{ dataset }}" {% if dataset_filter == dataset %}selected{% endif %}>{{ dataset }}</option>
+                {% endfor %}
+            </select>
+            
+            <select name="time_range" class="px-3 py-2 bg-gray-700 rounded focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="">All Time</option>
+                <option value="1h" {% if time_range == '1h' %}selected{% endif %}>Last Hour</option>
+                <option value="24h" {% if time_range == '24h' %}selected{% endif %}>Last 24 Hours</option>
+                <option value="7d" {% if time_range == '7d' %}selected{% endif %}>Last 7 Days</option>
+            </select>
+        </div>
+        
+        <div class="flex gap-2">
+            <button type="submit" class="px-4 py-2 bg-blue-600 rounded hover:bg-blue-700 transition-colors">
+                🔍 Filter
+            </button>
+            <a href="{% url 'event_viewer' %}" class="px-4 py-2 bg-gray-600 rounded hover:bg-gray-700 transition-colors">
+                ✖ Clear
+            </a>
+        </div>
+    </form>
+</div>
+
+<div class="bg-gray-800 rounded-lg overflow-hidden">
+    <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+            <thead class="bg-gray-700">
+                <tr>
+                    <th class="text-left px-4 py-3 font-medium">Time</th>
+                    <th class="text-left px-4 py-3 font-medium">Run ID</th>
+                    <th class="text-left px-4 py-3 font-medium">Event</th>
+                    <th class="text-left px-4 py-3 font-medium">Status</th>
+                    <th class="text-left px-4 py-3 font-medium">Message</th>
+                    <th class="text-left px-4 py-3 font-medium">CPU</th>
+                    <th class="text-left px-4 py-3 font-medium">RAM</th>
+                    <th class="text-left px-4 py-3 font-medium">GPU</th>
+                    <th class="text-left px-4 py-3 font-medium">Model</th>
+                    <th class="text-left px-4 py-3 font-medium">Dataset</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for event in page_obj %}
+                <tr class="border-b border-gray-700 hover:bg-gray-700 transition-colors">
+                    <td class="px-4 py-3 font-mono text-xs">{{ event.timestamp|date:"H:i:s" }}</td>
+                    <td class="px-4 py-3 font-mono text-xs">{{ event.run_id|default:"-" }}</td>
+                    <td class="px-4 py-3">{{ event.event }}</td>
+                    <td class="px-4 py-3">
+                        <span class="px-2 py-1 text-xs rounded-full
+                            {% if event.status == 'error' %}bg-red-900 text-red-200
+                            {% elif event.status == 'warning' %}bg-yellow-900 text-yellow-200
+                            {% else %}bg-blue-900 text-blue-200{% endif %}">
+                            {{ event.status }}
+                        </span>
+                    </td>
+                    <td class="px-4 py-3 max-w-xs">
+                        <div class="truncate" title="{{ event.message }}">
+                            {{ event.message|truncatechars:80 }}
+                        </div>
+                    </td>
+                    <td class="px-4 py-3">
+                        {% if event.cpu %}{{ event.cpu|floatformat:1 }}%{% else %}-{% endif %}
+                    </td>
+                    <td class="px-4 py-3">
+                        {% if event.ram %}{{ event.ram|floatformat:1 }}GB{% else %}-{% endif %}
+                    </td>
+                    <td class="px-4 py-3">
+                        {% if event.gpu %}{{ event.gpu|floatformat:1 }}%{% else %}-{% endif %}
+                    </td>
+                    <td class="px-4 py-3 text-xs">{{ event.model_name|default:"-" }}</td>
+                    <td class="px-4 py-3 text-xs">{{ event.dataset|default:"-" }}</td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="10" class="px-4 py-8 text-center text-gray-400">
+                        No events found matching your criteria
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    
+    <!-- Pagination -->
+    {% if page_obj.paginator.num_pages > 1 %}
+    <div class="bg-gray-700 px-4 py-3 flex items-center justify-between">
+        <div class="text-sm text-gray-400">
+            Showing {{ page_obj.start_index }}-{{ page_obj.end_index }} of {{ total_count }}
+        </div>
+        
+        <div class="flex gap-2">
+            {% if page_obj.has_previous %}
+                <a href="?page=1{% for key,value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" 
+                   class="px-3 py-1 bg-gray-600 rounded hover:bg-gray-500 transition-colors text-sm">
+                    « First
+                </a>
+                <a href="?page={{ page_obj.previous_page_number }}{% for key,value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" 
+                   class="px-3 py-1 bg-gray-600 rounded hover:bg-gray-500 transition-colors text-sm">
+                    ‹ Previous
+                </a>
+            {% endif %}
+            
+            <span class="px-3 py-1 text-sm">
+                Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+            </span>
+            
+            {% if page_obj.has_next %}
+                <a href="?page={{ page_obj.next_page_number }}{% for key,value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" 
+                   class="px-3 py-1 bg-gray-600 rounded hover:bg-gray-500 transition-colors text-sm">
+                    Next ›
+                </a>
+                <a href="?page={{ page_obj.paginator.num_pages }}{% for key,value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" 
+                   class="px-3 py-1 bg-gray-600 rounded hover:bg-gray-500 transition-colors text-sm">
+                    Last »
+                </a>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

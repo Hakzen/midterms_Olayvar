@@ -1,0 +1,93 @@
+{% extends 'base.html' %}
+{% block page_title %}Runs{% endblock %}
+
+{% block content %}
+<div class="mb-6">
+    <h2 class="text-2xl font-bold mb-2">Run Comparison</h2>
+    <p class="text-gray-400">Compare performance across different AI experiment runs</p>
+</div>
+
+<div class="bg-gray-800 rounded-lg overflow-hidden">
+    <div class="overflow-x-auto">
+        <table class="w-full">
+            <thead class="bg-gray-700">
+                <tr>
+                    <th class="text-left px-4 py-3 font-medium">Run ID</th>
+                    <th class="text-left px-4 py-3 font-medium">Start Time</th>
+                    <th class="text-left px-4 py-3 font-medium">Duration</th>
+                    <th class="text-left px-4 py-3 font-medium">Total Events</th>
+                    <th class="text-left px-4 py-3 font-medium">Errors</th>
+                    <th class="text-left px-4 py-3 font-medium">Error Rate</th>
+                    <th class="text-left px-4 py-3 font-medium">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for run in runs %}
+                <tr class="border-b border-gray-700 hover:bg-gray-700 transition-colors">
+                    <td class="px-4 py-3 font-mono text-sm">{{ run.run_id|default:"Unknown" }}</td>
+                    <td class="px-4 py-3">{{ run.start_time|date:"Y-m-d H:i:s"|default:"-" }}</td>
+                    <td class="px-4 py-3">
+                        {% if run.start_time and run.end_time %}
+                            {{ run.end_time|timeuntil:run.start_time }}
+                        {% else %}
+                            -
+                        {% endif %}
+                    </td>
+                    <td class="px-4 py-3">{{ run.total_events|default:"0" }}</td>
+                    <td class="px-4 py-3">
+                        <span class="{% if run.error_count > 0 %}text-red-400{% endif %}">
+                            {{ run.error_count|default:"0" }}
+                        </span>
+                    </td>
+                    <td class="px-4 py-3">
+                        {% if run.total_events and run.total_events > 0 %}
+                            {% widthratio run.error_count run.total_events 100 %}%
+                        {% else %}
+                            0%
+                        {% endif %}
+                    </td>
+                    <td class="px-4 py-3">
+                        <a href="{% url 'run_analysis' %}?run_id={{ run.run_id }}" class="text-blue-400 hover:text-blue-300 text-sm">
+                            Analyze →
+                        </a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="7" class="px-4 py-8 text-center text-gray-400">
+                        <p class="text-lg">🏃 No runs found</p>
+                        <p class="text-sm mt-2">Upload log files to see run comparisons</p>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="mt-6 bg-gray-800 p-6 rounded-lg">
+    <h3 class="text-lg font-bold mb-4">📊 Run Insights</h3>
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="bg-gray-700 p-4 rounded">
+            <h4 class="font-semibold mb-2 text-blue-400">Total Runs</h4>
+            <p class="text-2xl font-bold">{{ runs|length }}</p>
+        </div>
+        <div class="bg-gray-700 p-4 rounded">
+            <h4 class="font-semibold mb-2 text-green-400">Successful Runs</h4>
+            <p class="text-2xl font-bold">
+                {% for run in runs %}
+                    {% if run.error_count == 0 %}1{% endif %}
+                {% endfor %}
+            </p>
+        </div>
+        <div class="bg-gray-700 p-4 rounded">
+            <h4 class="font-semibold mb-2 text-red-400">Problematic Runs</h4>
+            <p class="text-2xl font-bold">
+                {% for run in runs %}
+                    {% if run.error_count > 0 %}1{% endif %}
+                {% endfor %}
+            </p>
+        </div>
+    </div>
+</div>
+{% endblock %}
